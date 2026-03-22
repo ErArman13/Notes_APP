@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <title>Notes</title>
+  </head>
+  <body>
+    <div
+      style="display: flex; justify-content: space-between; padding: 0px 100px"
+    >
+      <div id = "notes">Loading...</div>
+      <div ><input id="input" type="text" /> <button onclick="addNotes()">Create Task</button></div>
+      <div><input id="deleteTask" type="text"> <button onclick="deleteNotes()">Delete Task</button></div>
+    </div>
+    <script>
+      async function getNotes() {
+        const response = await axios.get("http://localhost:3000/tasks");
+        const notes = response.data;
+        document.getElementById("notes").innerHTML=""
+        for(let i=0; i<notes.length; i++){
+            const newNote = document.createElement('div');
+            newNote.innerHTML = notes[i].title;
+            document.getElementById('notes').appendChild(newNote);
+        }
+        console.log(response);
+      }
+      getNotes();
+      async function addNotes() {
+        const input = document.getElementById("input").value;
+        await axios.post("http://localhost:3000/tasks", {
+            notes : input
+        })
+        getNotes();
+        
+      }
+      async function deleteNotes() {
+        const input = document.getElementById("deleteTask").value;
+        await axios.delete(`http://localhost:3000/tasks/${input}`);
+        getNotes();
+        
+      }
+      
+    </script>
+  </body>
+</html>
