@@ -39,6 +39,7 @@ app.delete('/tasks/:id' , (req, res)=>{
     return res.status(404).json({ message: "Task not found" });
   }
   tasks.splice(ind, 1);
+  globalCounter--;
   res.json ({messg: "deleted task"})
 
 })
@@ -52,7 +53,7 @@ app.get('/tasks/:id', (req, res) => {
   if (!foundTask) {
     return res.status(404).json({ message: "Task not found" });
   }
-
+  
   res.json(foundTask);
 });
 
