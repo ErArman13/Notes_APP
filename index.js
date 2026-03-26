@@ -1,61 +1,145 @@
 const express = require('express');
 const cors = require('cors');
+const jwt = require('jsonwebtoken')
+const path = require("path");
+const authMiddleware = require("./middleware");
+
 const app = express();
 const port = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
 
-let tasks = [];
-let globalCounter = 1;
+let taskList = [];
+let userList = [];
+let taskIdCounter = 1;
+let userIdCounter = 1;
 
-// GET all tasks
-app.get('/tasks', (req, res) => {
-  res.json(tasks);
-});
 
-// POST new task
-app.post('/tasks', (req, res) => {
-  const Notes = req.body.notes;
-   if(!req.body.notes){
-    res.status(400).json({error : "please give details"})
+
+
+
+//! Signup
+app.post('/signup', (req, res)=>{
+  const { username, password } = req.body;
+
+  if(!username || !password){
+    return res.status(400).json({ error: "username pass not passed" });
   }
 
+  if(userList.find((user) => user.username === username)){
+    return res.status(400).json({ error: "User already exists" });
+  }
 
-  const newNote = {
-    id: globalCounter,
-    title: Notes,
+  const newUser = {
+    id: userIdCounter++,
+    username,
+    password
   };
 
-  tasks.push(newNote);
-  globalCounter++;
+  userList.push(newUser);
 
-  res.status(201).json(newNote);
+  res.status(201).json({ message: 'new User created' });
 });
-app.delete('/tasks/:id' , (req, res)=>{
-    const id = Number(req.params.id);
-    const ind = tasks.findIndex(t => t.id ===id );
-    if (ind === -1) {
+
+
+//! login
+app.post('/login', (req ,res)=>{
+  const { username, password } = req.body;
+
+  if(!username || !password){
+    return res.status(400).json({ error: "username pass not passed" });
+  }
+
+  const foundUser = userList.find(user => user.username === username);
+
+  if(!foundUser){
+    return res.status(401).json({ error: "no user found" });
+  }
+
+  if(password != foundUser.password){
+    return res.status(401).json({ error: "wrong pass" });
+  }
+
+  const token = jwt.sign({ id: foundUser.id }, "this is a secret");
+
+  res.json({ token });
+});
+
+
+// GET all tasks
+app.get('/tasks',authMiddleware, (req, res) => {
+  const UserTasks = taskList.filter(task =>task.Userid===req.user.id); 
+  res.json(UserTasks);
+});
+
+
+// POST new task
+app.post('/tasks', authMiddleware, (req, res) => {
+  const taskContent = req.body.notes;
+
+  if(!taskContent){
+    return res.status(400).json({ error : "please give details" });
+  }
+  const Userid = req.user.id;
+
+  const newTask = {
+    Userid,
+    id: taskIdCounter,
+    title: taskContent,
+  };
+
+  taskList.push(newTask);
+  taskIdCounter++;
+
+  res.status(201).json(newTask);
+});
+
+
+// DELETE task
+app.delete('/tasks/:id', authMiddleware, (req, res) => {
+  const taskId = Number(req.params.id);
+
+  const taskIndex = taskList.findIndex(task => task.id === taskId);
+
+  if (taskIndex === -1) {
     return res.status(404).json({ message: "Task not found" });
   }
-  tasks.splice(ind, 1);
-  globalCounter--;
-  res.json ({messg: "deleted task"})
 
-})
+  // 🔐 ownership check
+  if (taskList[taskIndex].Userid !== req.user.id) {
+    return res.status(403).json({ error: "Not allowed" });
+  }
+
+  taskList.splice(taskIndex, 1);
+
+  res.json({ messg: "deleted task" });
+});
 
 // GET task by ID
-app.get('/tasks/:id', (req, res) => {
-  const id = parseInt(req.params.id);
-
-  const foundTask = tasks.find(t => t.id === id);
-
-  if (!foundTask) {
+app.get('/tasks/:id',authMiddleware, (req, res) => {
+  const taskId = parseInt(req.params.id);
+  const foundTask = taskList.find(task => task.id === taskId);
+   if (!foundTask) {
     return res.status(404).json({ message: "Task not found" });
   }
-  
+  if(foundTask.Userid!=req.user.id){
+    return res.status(403).json({ error: "Not allowed" });
+  }  
   res.json(foundTask);
 });
+
+app.get('/login', (req, res)=>{
+  res.sendFile(path.join(__dirname, "login.html"));
+})
+
+app.get('/signup', (req, res)=>{
+  res.sendFile(path.join(__dirname, "signup.html"));
+})
+
+app.get('/', (req, res)=>{
+  res.sendFile(path.join(__dirname, "index.html"));
+})
 
 app.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);

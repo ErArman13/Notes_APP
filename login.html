@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script>
+        async function login(){
+            const username = document.getElementById("username").value;
+            const password = document.getElementById("pass").value;
+            const response = await axios.post("http://localhost:3000/login", {
+                username, password
+            })
+            const token = response.data.token;
+            localStorage.setItem("token", token);
+            window.location = "/"
+        }
+    </script>
+    <title>Document</title>
+</head>
+<body>
+    <input type="text" placeholder="username" id="username">
+
+    <input type="password" placeholder="password" id="pass">
+    <button onclick="login()">Login</button>
+</body>
+</html>
